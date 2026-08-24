@@ -336,6 +336,36 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
   .board__val{justify-items:start; text-align:left}
   .switch{width:100%; justify-content:flex-start}
   .cue{display:none}
+
+  /* hero : le titre mange l'ecran, on resserre le reste */
+  .hero{min-height:auto; padding:104px var(--gut) 64px}
+  .hero__sub{font-size:1.02rem; margin-top:24px}
+  .hero__cta{gap:10px; margin-top:30px}
+  .hero__cta .btn{width:100%; justify-content:center; padding:17px 20px}
+  .hero__meta{flex-direction:column; gap:9px; margin-top:34px; line-height:1.5}
+
+  /* trois spans cote a cote devenaient illisibles empiles a moitie */
+  .ticker span{font-size:11px; padding:0 16px}
+  .ticker span::after{margin-left:16px}
+
+  .sec{padding:64px var(--gut)}
+  .sec + .sec::before{width:88%}
+  .lede{margin-bottom:32px}
+  .card{padding:22px}
+  .card h3{font-size:1.22rem}
+  .steps li{padding:20px 0 20px 48px}
+  .steps li::before{width:32px; height:32px; top:22px}
+  .term__body{font-size:11.5px; padding:16px; min-height:0}
+  .copy button{width:100%}
+  .copy code{min-width:0}
+  .board__head{gap:14px}
+  .faq summary{gap:14px}
+
+  /* pied : en colonne, tout aligne a gauche. En flex-wrap, le bloc de droite
+     gardait son text-align:right une fois passe a la ligne */
+  .foot{flex-direction:column; align-items:flex-start; gap:30px; padding:44px var(--gut)}
+  .foot__meta{text-align:left; line-height:1.9}
+  .foot__big{font-size:clamp(2.4rem,12vw,3.6rem)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
