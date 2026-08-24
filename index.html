@@ -132,7 +132,20 @@ main, header, footer{position:relative; z-index:1}
 
 /* ============ STRUCTURE ============ */
 .wrap{padding-left:var(--rail)}
-.sec{padding:clamp(80px,11vh,150px) var(--gut); max-width:1240px; margin:0 auto}
+.sec{position:relative; padding:clamp(80px,11vh,150px) var(--gut); max-width:1240px; margin:0 auto}
+/* filet de separation : seulement entre deux sections, la premiere est deja
+   annoncee par le bandeau defilant */
+.sec + .sec::before{
+  content:""; position:absolute; top:0; left:50%; transform:translateX(-50%);
+  width:min(76%, 880px); height:1px; pointer-events:none;
+  background:linear-gradient(90deg,
+    transparent,
+    var(--line) 14%,
+    color-mix(in oklab, var(--accent) 40%, var(--line)) 50%,
+    var(--line) 86%,
+    transparent);
+  transition:background .4s linear;
+}
 .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--ash); display:flex; align-items:center; gap:12px; margin:0 0 26px}
 .eyebrow::before{content:""; width:26px; height:1px; background:var(--accent)}
 .h2{font-family:var(--display); font-weight:800; letter-spacing:-.035em; line-height:.98; font-size:clamp(2.1rem,5.4vw,4rem); margin:0 0 18px}
