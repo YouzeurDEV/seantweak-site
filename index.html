@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sean Tweak — Optimisation Windows, à ta main.</title>
+<meta name="description" content="Script PowerShell open source pour Windows 10/11 : confidentialité, interface, jeux, alimentation. Vous cochez, le script applique. Licence MIT.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   SEAN TWEAK — page unique
+   Concept : la page refroidit au fil du scroll.
+   --heat (1 = chaud, 0 = froid) pilote tout l'accent couleur.
+   ============================================================ */
+
+:root{
+  --heat: 1;
+
+  --ember:#FF5A1F;
+  --frost:#5FE3CE;
+
+  --void:#07080B;
+  --panel:#0E1015;
+  --panel-2:#121620;
+  --line:#1F242F;
+  --ash:#858C9B;
+  --bone:#EDF1F7;
+
+  --risk-mid:#E9B44C;
+  --risk-high:#E8574B;
+
+  --accent: color-mix(in oklab, var(--ember) calc(var(--heat) * 100%), var(--frost));
+  --accent-soft: color-mix(in oklab, var(--accent) 18%, transparent);
+
+  --display:"Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --gut: clamp(20px, 5vw, 72px);
+  --rail: 92px;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; -webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--void); color:var(--bone);
+  font-family:var(--body); font-size:17px; line-height:1.55; overflow-x:hidden;
+}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:2px}
+
+.aura{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(120vw 80vh at 50% -20vh, color-mix(in oklab, var(--accent) 22%, transparent), transparent 62%),
+    radial-gradient(60vw 60vh at 90% 110vh, color-mix(in oklab, var(--frost) 10%, transparent), transparent 70%);
+  transition:background .4s linear;
+}
+.grain{
+  position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+main, header, footer{position:relative; z-index:1}
+
+/* ============ AMORÇAGE ============ */
+#post{
+  position:fixed; inset:0; z-index:100; background:var(--void);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:13px; color:var(--ash);
+  transition:opacity .6s ease, visibility .6s;
+}
+#post ol{list-style:none; margin:0; padding:0 24px; width:min(560px,100%)}
+#post li{opacity:0; display:flex; justify-content:space-between; gap:16px; padding:3px 0; white-space:nowrap}
+#post li.on{opacity:1}
+#post li b{color:var(--bone); font-weight:500; overflow:hidden; text-overflow:ellipsis}
+#post li span{color:var(--ember)}
+#post.done{opacity:0; visibility:hidden}
+
+/* ============ RAIL THERMIQUE ============ */
+.rail{
+  position:fixed; left:0; top:0; bottom:0; width:var(--rail); z-index:40;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; pointer-events:none; font-family:var(--mono);
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg, color-mix(in oklab, var(--void) 90%, transparent), transparent 20%, transparent 80%, color-mix(in oklab, var(--void) 90%, transparent));
+  backdrop-filter:blur(2px);
+}
+.rail__temp{font-size:15px; font-weight:600; color:var(--accent); font-variant-numeric:tabular-nums}
+.rail__track{
+  position:relative; width:6px; flex:0 1 46vh; min-height:160px;
+  border-radius:99px; background:var(--panel-2); overflow:hidden; border:1px solid var(--line);
+}
+.rail__fill{
+  position:absolute; left:0; right:0; bottom:0;
+  height:calc(24% + var(--heat) * 76%);
+  background:linear-gradient(180deg, var(--accent), color-mix(in oklab, var(--accent) 30%, var(--void)));
+  transition:height .18s linear;
+}
+.rail__label{writing-mode:vertical-rl; font-size:10px; letter-spacing:.34em; text-transform:uppercase; color:var(--ash)}
+.rail__dots{display:flex; flex-direction:column; gap:6px}
+.rail__dots i{width:4px; height:4px; border-radius:99px; background:var(--line)}
+.rail__dots i.on{background:var(--accent)}
+
+/* ============ NAV ============ */
+.nav{
+  position:fixed; top:0; left:var(--rail); right:0; z-index:50;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px clamp(16px,4vw,40px); border-bottom:1px solid transparent;
+  transition:background .3s, border-color .3s;
+}
+.nav.stuck{background:color-mix(in oklab, var(--void) 82%, transparent); backdrop-filter:blur(12px); border-color:var(--line)}
+.nav__brand{font-family:var(--mono); font-size:13px; letter-spacing:.22em; text-transform:uppercase; text-decoration:none; display:flex; align-items:center; gap:9px}
+.pulse{width:7px; height:7px; border-radius:99px; background:var(--accent); box-shadow:0 0 0 0 var(--accent-soft); animation:pulse 2.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--accent-soft)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.nav__links{display:flex; align-items:center; gap:clamp(12px,2.4vw,30px); font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase}
+.nav__links a{color:var(--ash); text-decoration:none; transition:color .2s}
+.nav__links a:hover{color:var(--bone)}
+.nav__links .btn-mini{color:var(--void); background:var(--accent); padding:9px 16px; border-radius:99px; font-weight:600; transition:transform .2s, filter .2s}
+.nav__links .btn-mini:hover{color:var(--void); transform:translateY(-1px); filter:brightness(1.1)}
+
+/* ============ STRUCTURE ============ */
+.wrap{padding-left:var(--rail)}
+.sec{padding:clamp(80px,11vh,150px) var(--gut); max-width:1240px; margin:0 auto}
+.eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--ash); display:flex; align-items:center; gap:12px; margin:0 0 26px}
+.eyebrow::before{content:""; width:26px; height:1px; background:var(--accent)}
+.h2{font-family:var(--display); font-weight:800; letter-spacing:-.035em; line-height:.98; font-size:clamp(2.1rem,5.4vw,4rem); margin:0 0 18px}
+.lede{color:var(--ash); max-width:62ch; margin:0 0 44px; font-size:clamp(1rem,1.5vw,1.12rem)}
+.lede code, .steps code, .safety code{font-family:var(--mono); font-size:.85em; background:var(--panel-2); border:1px solid var(--line); padding:2px 7px; border-radius:5px; color:var(--bone)}
+
+/* ============ HERO ============ */
+.hero{position:relative; min-height:100svh; display:flex; flex-direction:column; justify-content:center; padding:120px var(--gut) 40px; max-width:1240px; margin:0 auto; overflow:hidden}
+#procs{position:absolute; inset:0; width:100%; height:100%; z-index:-1}
+.hero__tag{font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); margin:0 0 20px}
+.hero h1{font-family:var(--display); font-weight:800; margin:0; font-size:clamp(3.2rem,13.5vw,10.5rem); line-height:.82; letter-spacing:-.055em; text-transform:uppercase}
+.hero h1 span{display:block}
+.hero h1 .cool{color:transparent; -webkit-text-stroke:1.5px var(--accent)}
+.hero__sub{max-width:47ch; color:var(--ash); font-size:clamp(1.05rem,1.7vw,1.28rem); margin:30px 0 0}
+.hero__sub b{color:var(--bone); font-weight:600}
+.hero__cta{display:flex; flex-wrap:wrap; gap:14px; margin-top:38px; align-items:center}
+.btn{
+  font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:600;
+  text-decoration:none; padding:16px 26px; border-radius:99px; display:inline-flex; align-items:center; gap:10px;
+  border:1px solid var(--line); color:var(--bone); background:var(--panel);
+  transition:transform .18s ease, border-color .2s;
+}
+.btn:hover{transform:translateY(-2px); border-color:var(--accent)}
+.btn--solid{background:var(--accent); color:var(--void); border-color:transparent}
+.btn--solid:hover{filter:brightness(1.12)}
+.hero__meta{display:flex; flex-wrap:wrap; gap:26px; margin-top:46px; font-family:var(--mono); font-size:12px; color:var(--ash)}
+.hero__meta b{color:var(--bone); font-weight:500}
+
+/* ============ BANDEAU ============ */
+.ticker{border-top:1px solid var(--line); border-bottom:1px solid var(--line); overflow:hidden; padding:14px 0; background:var(--panel)}
+.ticker__row{display:flex; width:max-content; animation:slide 52s linear infinite}
+.ticker span{font-family:var(--mono); font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--ash); padding:0 22px; white-space:nowrap}
+.ticker span::after{content:"·"; margin-left:22px; color:var(--accent)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+/* ============ AVANT / APRÈS ============ */
+.gauge{position:relative; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--panel); isolation:isolate}
+.gauge__layer{padding:clamp(22px,4vw,44px)}
+.gauge__layer--after{position:absolute; inset:0; background:linear-gradient(160deg,#0B1417,var(--panel) 70%); clip-path:inset(0 0 0 var(--pos,50%))}
+.gauge__layer--before{background:linear-gradient(160deg,#1A0D07,var(--panel) 70%)}
+.state{font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; margin:0 0 22px; display:flex; align-items:center; gap:9px}
+.state--hot{color:var(--ember)} .state--cold{color:var(--frost)}
+.state i{width:7px; height:7px; border-radius:99px; background:currentColor}
+.readout{list-style:none; margin:0; padding:0}
+.readout li{display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px dashed var(--line); font-family:var(--mono); font-size:12px; color:var(--ash); text-transform:uppercase; letter-spacing:.1em}
+.readout li:last-child{border-bottom:0}
+.readout b{font-family:var(--body); font-size:clamp(.95rem,1.7vw,1.15rem); font-weight:600; letter-spacing:0; text-transform:none; text-align:right}
+.gauge__layer--before b{color:#FFB08A}
+.gauge__layer--after b{color:var(--frost)}
+.gauge input[type=range]{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; z-index:5; -webkit-appearance:none; appearance:none; background:transparent}
+.gauge__handle{position:absolute; top:0; bottom:0; left:var(--pos,50%); width:2px; z-index:4; background:linear-gradient(180deg,transparent,var(--frost),transparent); pointer-events:none}
+.gauge__handle::after{content:"⟷"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:99px; background:var(--void); border:1px solid var(--frost); color:var(--frost); display:grid; place-items:center; font-size:15px}
+.note{font-family:var(--mono); font-size:11.5px; color:var(--ash); margin:16px 0 0; opacity:.75}
+
+/* ============ CATÉGORIES ============ */
+.legend{display:flex; flex-wrap:wrap; gap:10px; margin:0 0 34px}
+.chip{display:inline-flex; align-items:center; gap:9px; font-family:var(--mono); font-size:11.5px; color:var(--ash); border:1px solid var(--line); background:var(--panel); padding:9px 15px; border-radius:99px}
+.dot{width:8px; height:8px; border-radius:99px; flex:none}
+.dot--none{background:var(--ash)} .dot--mid{background:var(--risk-mid)} .dot--high{background:var(--risk-high)}
+.bento{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+.card{position:relative; padding:28px; border:1px solid var(--line); border-radius:16px; background:var(--panel); overflow:hidden; transition:border-color .3s, transform .3s}
+.card::before{content:""; position:absolute; inset:0; opacity:0; transition:opacity .35s; background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%), var(--accent-soft), transparent 65%)}
+.card:hover{border-color:color-mix(in oklab, var(--accent) 45%, var(--line)); transform:translateY(-3px)}
+.card:hover::before{opacity:1}
+.card > *{position:relative}
+.card__key{font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); margin:0 0 14px}
+.card h3{font-family:var(--display); font-weight:600; font-size:1.4rem; letter-spacing:-.02em; margin:0 0 9px}
+.card p{margin:0; color:var(--ash); font-size:.95rem}
+.card ul{margin:18px 0 0; padding:0; list-style:none; font-family:var(--mono); font-size:12.5px; color:var(--ash)}
+.card li{padding:8px 0 8px 20px; border-top:1px solid var(--line); position:relative}
+.card li .dot{position:absolute; left:0; top:15px}
+
+/* ============ EXÉCUTION ============ */
+.run{display:grid; grid-template-columns:1fr 1fr; gap:clamp(24px,4vw,56px); align-items:start}
+.steps{list-style:none; margin:0; padding:0; counter-reset:s}
+.steps li{counter-increment:s; padding:22px 0 22px 62px; border-top:1px solid var(--line); position:relative}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s,decimal-leading-zero); position:absolute; left:0; top:24px; font-family:var(--mono); font-size:12px; color:var(--accent); border:1px solid var(--line); width:36px; height:36px; display:grid; place-items:center; border-radius:99px}
+.steps h3{margin:0 0 6px; font-family:var(--display); font-weight:600; font-size:1.15rem}
+.steps p{margin:0; color:var(--ash); font-size:.95rem}
+
+.term{border:1px solid var(--line); border-radius:14px; background:#08090D; overflow:hidden; position:sticky; top:100px}
+.term__bar{display:flex; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel)}
+.term__bar i{width:10px; height:10px; border-radius:99px; background:var(--line)}
+.term__bar b{font-family:var(--mono); font-size:11.5px; font-weight:400; color:var(--ash); margin-left:8px}
+.term__body{padding:20px; font-family:var(--mono); font-size:12px; line-height:1.9; min-height:340px; white-space:pre-wrap; word-break:break-word}
+.term__body .p{color:var(--accent)}
+.term__body .ok{color:var(--frost)}
+.term__body .d{color:var(--ash)}
+.term__body .y{color:var(--risk-mid)}
+.caret{display:inline-block; width:8px; height:14px; background:var(--accent); vertical-align:-2px; animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.copy{margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.copy code{flex:1; min-width:220px; font-family:var(--mono); font-size:12px; background:var(--panel); border:1px solid var(--line); padding:13px 15px; border-radius:10px; color:var(--ash); overflow:auto; white-space:nowrap}
+.copy button{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; background:var(--panel); color:var(--bone); border:1px solid var(--line); padding:13px 18px; border-radius:10px; transition:border-color .2s}
+.copy button:hover{border-color:var(--accent)}
+.copy__label{width:100%; font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--ash); margin:0}
+
+/* ============ SÉCURITÉ ============ */
+.safety{border:1px solid var(--line); border-left:2px solid var(--accent); border-radius:14px; background:var(--panel); padding:clamp(24px,4vw,40px)}
+.safety h3{font-family:var(--display); font-weight:600; font-size:1.5rem; margin:0 0 12px; letter-spacing:-.02em}
+.safety p{color:var(--ash); margin:0 0 20px; max-width:66ch}
+.faq{border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer; padding:20px 0; font-weight:500; list-style:none; display:flex; justify-content:space-between; gap:20px; align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+"; font-family:var(--mono); color:var(--accent); font-size:19px}
+.faq details[open] summary::after{content:"−"}
+.faq p{color:var(--ash); margin:0 0 22px; max-width:70ch; font-size:.96rem}
+.faq code{font-family:var(--mono); font-size:.85em; color:var(--bone)}
+
+/* ============ PIED ============ */
+.foot{border-top:1px solid var(--line); padding:56px var(--gut); max-width:1240px; margin:0 auto; display:flex; flex-wrap:wrap; gap:22px; justify-content:space-between; align-items:flex-end}
+.foot__big{font-family:var(--display); font-weight:800; font-size:clamp(2.2rem,8vw,5.4rem); line-height:.85; letter-spacing:-.05em; text-transform:uppercase; margin:0}
+.foot__meta{font-family:var(--mono); font-size:11.5px; color:var(--ash); text-align:right; line-height:2}
+.foot__meta a{color:var(--ash); text-decoration:none; border-bottom:1px solid var(--line)}
+.foot__meta a:hover{color:var(--accent)}
+
+.rev{opacity:0; transform:translateY(22px); transition:opacity .7s cubic-bezier(.2,.7,.3,1), transform .7s cubic-bezier(.2,.7,.3,1)}
+.rev.in{opacity:1; transform:none}
+
+@media (max-width:980px){
+  .run{grid-template-columns:1fr}
+  .term{position:static}
+}
+@media (max-width:720px){
+  :root{--rail:0px}
+  .rail{display:none}
+  .nav{left:0}
+  .bento{grid-template-columns:1fr}
+  .nav__links a:not(.btn-mini){display:none}
+  .gauge__layer--after{position:relative; clip-path:none; border-top:1px solid var(--line)}
+  .gauge input[type=range], .gauge__handle{display:none}
+  .readout li{flex-direction:column; align-items:flex-start; gap:4px}
+  .readout b{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+  .rev{opacity:1; transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="aura"></div>
+<div class="grain"></div>
+
+<!-- ============ AMORÇAGE ============ -->
+<div id="post" role="status" aria-label="Amorçage">
+  <ol>
+    <li><b>Lanceur SeanTweak.bat</b><span>OK</span></li>
+    <li><b>PowerShell -ExecutionPolicy Bypass</b><span>OK</span></li>
+    <li><b>Version de Windows</b><span>11 · 23H2</span></li>
+    <li><b>Connexion réseau</b><span>aucune</span></li>
+    <li><b>Optimisations disponibles</b><span>28</span></li>
+  </ol>
+</div>
+
+<!-- ============ RAIL ============ -->
+<aside class="rail" aria-hidden="true">
+  <div class="rail__temp" id="railTemp">84°C</div>
+  <div class="rail__track"><div class="rail__fill"></div></div>
+  <div class="rail__label">Charge système</div>
+  <div class="rail__dots" id="railDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</aside>
+
+<header class="nav" id="nav">
+  <a class="nav__brand" href="#top"><span class="pulse"></span>Sean Tweak</a>
+  <nav class="nav__links">
+    <a href="#avant-apres">Avant / après</a>
+    <a href="#optimisations">Optimisations</a>
+    <a href="#installer">Installer</a>
+    <a href="#confiance">Confiance</a>
+    <!-- REMPLACE PAR TON LIEN RELEASES : https://github.com/<pseudo>/SeanTweak/releases -->
+    <a class="btn-mini" href="#" id="dl-nav">Télécharger</a>
+  </nav>
+</header>
+
+<div class="wrap">
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <canvas id="procs" aria-hidden="true"></canvas>
+    <p class="hero__tag">v2.0 · PowerShell open source · Windows 10 / 11 · MIT</p>
+    <h1><span>Sean</span><span class="cool">Tweak</span></h1>
+    <p class="hero__sub">Windows arrive avec des réglages que personne n'a choisis. Sean Tweak te les met tous devant les yeux, <b>tu coches ce que tu veux</b>, et rien d'autre n'est touché.</p>
+    <div class="hero__cta">
+      <!-- REMPLACE PAR TON LIEN RELEASES -->
+      <a class="btn btn--solid" href="#">Télécharger la release</a>
+      <a class="btn" href="#optimisations">Voir les 28 optimisations</a>
+    </div>
+    <div class="hero__meta">
+      <span><b>Aucune</b> connexion réseau, aucune télémétrie</span>
+      <span><b>63 Ko</b> de PowerShell lisible, sans obfuscation</span>
+      <span>Chaque réglage porte son <b>niveau de risque</b></span>
+    </div>
+  </section>
+
+  <!-- ============ BANDEAU ============ -->
+  <div class="ticker" aria-hidden="true"><div class="ticker__row" id="tick"></div></div>
+
+  <!-- ============ AVANT / APRÈS ============ -->
+  <section class="sec" id="avant-apres">
+    <p class="eyebrow rev">état du système — avant / après</p>
+    <h2 class="h2 rev">Tire la poignée.<br>Regarde Windows se calmer.</h2>
+    <p class="lede rev">Aucun chiffre de benchmark ici : ce que le script change, ce sont des réglages, et ça se constate à l'œil. Voilà la même installation avant et après une sélection complète.</p>
+
+    <div class="gauge rev" id="gauge" style="--pos:50%">
+      <div class="gauge__layer gauge__layer--before">
+        <p class="state state--hot"><i></i>Windows d'origine</p>
+        <ul class="readout">
+          <li><span>Menu Démarrer</span><b>Recherche web Bing intégrée</b></li>
+          <li><span>Barre des tâches</span><b>Widgets, actualités, Copilot</b></li>
+          <li><span>Explorateur</span><b>Accès rapide, extensions masquées</b></li>
+          <li><span>Menu clic droit</span><b>Menu réduit Windows 11</b></li>
+          <li><span>Télémétrie</span><b>Complète, historique d'activité actif</b></li>
+          <li><span>Alimentation</span><b>Équilibré, démarrage rapide</b></li>
+        </ul>
+      </div>
+      <div class="gauge__layer gauge__layer--after">
+        <p class="state state--cold"><i></i>Après ta sélection</p>
+        <ul class="readout">
+          <li><span>Menu Démarrer</span><b>Recherche locale uniquement</b></li>
+          <li><span>Barre des tâches</span><b>Dégagée</b></li>
+          <li><span>Explorateur</span><b>Ce PC, extensions visibles</b></li>
+          <li><span>Menu clic droit</span><b>Menu classique complet</b></li>
+          <li><span>Télémétrie</span><b>Au minimum, identifiant pub coupé</b></li>
+          <li><span>Alimentation</span><b>Performances élevées</b></li>
+        </ul>
+      </div>
+      <div class="gauge__handle"></div>
+      <input type="range" min="0" max="100" value="50" id="range" aria-label="Comparer avant et après">
+    </div>
+    <p class="note">Aperçu d'une sélection complète. Toi, tu décoches ce que tu veux garder — la colonne de droite dépend uniquement de tes choix.</p>
+  </section>
+
+  <!-- ============ OPTIMISATIONS ============ -->
+  <section class="sec" id="optimisations">
+    <p class="eyebrow rev">quatre familles — 28 réglages</p>
+    <h2 class="h2 rev">Chaque ligne annonce son risque.</h2>
+    <p class="lede rev">Rien n'est appliqué sans ton accord, et rien n'est présenté sans son étiquette. Tout est écrit en clair dans <code>Optimisation-Windows.ps1</code> : tu peux lire avant de lancer.</p>
+
+    <div class="legend rev">
+      <span class="chip"><span class="dot dot--none"></span>Sans risque</span>
+      <span class="chip"><span class="dot dot--mid"></span>À évaluer — lis la description</span>
+      <span class="chip"><span class="dot dot--high"></span>Déconseillé</span>
+    </div>
+
+    <div class="bento">
+      <article class="card rev">
+        <p class="card__key">famille 01</p>
+        <h3>Confidentialité &amp; télémétrie</h3>
+        <p>Ce que Windows remonte, suggère et affiche sans qu'on lui ait rien demandé.</p>
+        <ul>
+          <li><span class="dot dot--none"></span>Réduire la télémétrie au minimum</li>
+          <li><span class="dot dot--none"></span>Désactiver l'identifiant publicitaire</li>
+          <li><span class="dot dot--none"></span>Désactiver l'historique d'activité</li>
+          <li><span class="dot dot--none"></span>Désactiver Copilot et Recall</li>
+          <li><span class="dot dot--none"></span>Retirer la recherche web du menu Démarrer</li>
+          <li><span class="dot dot--none"></span>Nettoyer l'écran de verrouillage (Spotlight, pubs)</li>
+          <li><span class="dot dot--none"></span>Désactiver les suggestions et conseils Windows</li>
+          <li><span class="dot dot--mid"></span>Désactiver les notifications</li>
+          <li><span class="dot dot--mid"></span>Désactiver l'Assistant Stockage</li>
+        </ul>
+      </article>
+
+      <article class="card rev">
+        <p class="card__key">famille 02</p>
+        <h3>Interface &amp; Explorateur</h3>
+        <p>Les réglages que la plupart des gens finissent par chercher un par un dans les options.</p>
+        <ul>
+          <li><span class="dot dot--none"></span>Afficher les extensions de fichiers</li>
+          <li><span class="dot dot--none"></span>Afficher les fichiers et dossiers cachés</li>
+          <li><span class="dot dot--none"></span>Ouvrir l'Explorateur sur « Ce PC »</li>
+          <li><span class="dot dot--none"></span>Afficher les vignettes au lieu des icônes</li>
+          <li><span class="dot dot--none"></span>Supprimer le suffixe « - Raccourci »</li>
+          <li><span class="dot dot--none"></span>Menu contextuel classique (Windows 11)</li>
+          <li><span class="dot dot--none"></span>Désactiver les widgets et actualités</li>
+          <li><span class="dot dot--mid"></span>Désactiver la précision du pointeur</li>
+          <li><span class="dot dot--mid"></span>Effets visuels ajustés pour les performances</li>
+        </ul>
+      </article>
+
+      <article class="card rev">
+        <p class="card__key">famille 03</p>
+        <h3>Jeux</h3>
+        <p>Trois réglages qui font la différence sur une machine qui joue — et un qui dépend de ton GPU.</p>
+        <ul>
+          <li><span class="dot dot--none"></span>Désactiver la barre de jeu Xbox et le DVR</li>
+          <li><span class="dot dot--none"></span>Activer le Mode Jeu</li>
+          <li><span class="dot dot--mid"></span>Planification GPU accélérée (HAGS)</li>
+        </ul>
+      </article>
+
+      <article class="card rev">
+        <p class="card__key">famille 04</p>
+        <h3>Alimentation</h3>
+        <p>Sur un fixe, la sobriété n'apporte rien. Sur un portable, lis avant de cocher.</p>
+        <ul>
+          <li><span class="dot dot--none"></span>Mode Performances élevées ou Équilibré</li>
+          <li><span class="dot dot--none"></span>Désactiver le démarrage rapide</li>
+          <li><span class="dot dot--mid"></span>Désactiver la mise en veille prolongée</li>
+          <li><span class="dot dot--mid"></span>Mode Performances ultimes</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ INSTALLER ============ -->
+  <section class="sec" id="installer">
+    <p class="eyebrow rev">cinq minutes, sans installateur</p>
+    <h2 class="h2 rev">Un zip, un double-clic, tes cases.</h2>
+    <p class="lede rev">Pas de compte, pas de programme d'installation, rien qui reste en fond après coup. Tu télécharges, tu lances, tu coches, c'est fini.</p>
+
+    <div class="run">
+      <ol class="steps rev">
+        <li>
+          <h3>Télécharger la release</h3>
+          <p>Prends le fichier <code>.zip</code> dans l'onglet Releases du dépôt. Si tu n'es pas à l'aise avec git, ne clone pas : la release suffit.</p>
+        </li>
+        <li>
+          <h3>Extraire le zip</h3>
+          <p>Où tu veux, mais garde <code>SeanTweak.bat</code> et <code>Optimisation-Windows.ps1</code> dans le même dossier — le .bat appelle le script à côté de lui.</p>
+        </li>
+        <li>
+          <h3>Double-cliquer sur SeanTweak.bat</h3>
+          <p>Si Windows affiche « Windows a protégé votre ordinateur », clique sur <b>Informations complémentaires</b> puis <b>Exécuter quand même</b>.</p>
+        </li>
+        <li>
+          <h3>Cocher, puis valider</h3>
+          <p>Le menu liste les optimisations avec leur niveau de risque. Tu sélectionnes, tu valides, et seul ce que tu as coché est appliqué.</p>
+        </li>
+      </ol>
+
+      <div class="term rev">
+        <div class="term__bar"><i></i><i></i><i></i><b>SeanTweak.bat</b></div>
+        <div class="term__body" id="term"></div>
+      </div>
+    </div>
+
+    <div class="copy rev">
+      <p class="copy__label">Tu préfères lancer le .ps1 toi-même ?</p>
+      <code id="cmd">powershell -ExecutionPolicy Bypass -File .\Optimisation-Windows.ps1</code>
+      <button type="button" data-copy="cmd">Copier</button>
+    </div>
+  </section>
+
+  <!-- ============ CONFIANCE ============ -->
+  <section class="sec" id="confiance">
+    <p class="eyebrow rev">à lire avant de lancer</p>
+    <h2 class="h2 rev">Un script qui touche au registre se lit d'abord.</h2>
+
+    <div class="safety rev">
+      <h3>Crée ton point de restauration</h3>
+      <p>Le script ne le fait pas à ta place. Avant d'appliquer des changements système, ouvre PowerShell en administrateur et lance cette commande — si un réglage ne te convient pas, tu reviens en arrière en quelques minutes.</p>
+      <div class="copy" style="margin-top:0">
+        <code id="restore">Checkpoint-Computer -Description "Avant SeanTweak" -RestorePointType "MODIFY_SETTINGS"</code>
+        <button type="button" data-copy="restore">Copier</button>
+      </div>
+    </div>
+
+    <div class="faq rev" style="margin-top:44px">
+      <details>
+        <summary>Windows affiche « Windows a protégé votre ordinateur »</summary>
+        <p>C'est SmartScreen, et c'est normal : le script n'est pas signé numériquement, parce qu'un certificat de signature coûte de l'argent. SmartScreen prévient pour tout script non signé, sain ou pas. Clique sur « Informations complémentaires » puis « Exécuter quand même ». Si tu veux vérifier avant, ouvre le <code>.ps1</code> dans le Bloc-notes : le code est entièrement lisible, sans obfuscation.</p>
+      </details>
+      <details>
+        <summary>Pourquoi un fichier .bat en plus du script ?</summary>
+        <p>Le .bat n'est qu'un lanceur : il appelle PowerShell avec les bons paramètres pour t'éviter de taper la commande. Ouvre-le avec le Bloc-notes, il ne contient qu'une ligne.</p>
+      </details>
+      <details>
+        <summary>Comment revenir en arrière ?</summary>
+        <p>Par le point de restauration créé avant le passage : Paramètres → Système → Récupération → Restauration du système. C'est la raison pour laquelle il vaut mieux le créer avant, pas après.</p>
+      </details>
+      <details>
+        <summary>Ça envoie quelque chose sur Internet ?</summary>
+        <p>Non. Aucune connexion réseau, aucune télémétrie, aucune remontée d'usage. Le script lit et écrit des réglages Windows en local, c'est tout.</p>
+      </details>
+      <details>
+        <summary>Ça marche sur Windows 10 ?</summary>
+        <p>Oui, Windows 10 et 11 sont couverts. Certains réglages ne concernent que Windows 11 — le menu contextuel classique, Copilot, les widgets — et n'ont simplement pas d'effet sur Windows 10.</p>
+      </details>
+      <details>
+        <summary>Je peux proposer une optimisation ?</summary>
+        <p>Oui. Le projet est sous licence MIT, les suggestions et pull requests sont les bienvenues. Ouvre une issue sur le dépôt pour proposer un réglage ou signaler un bug.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <h2 class="foot__big">À toi<br>de cocher.</h2>
+  <div class="foot__meta">
+    Sean Tweak v2.0 · licence MIT<br>
+    <!-- REMPLACE LES # PAR TES LIENS -->
+    <a href="#">Releases</a> · <a href="#">Code source</a> · <a href="#">Issues</a><br>
+    Utilisation à vos propres risques.
+  </div>
+</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var root = document.documentElement;
+
+  /* 1. Écran d'amorçage */
+  var post = document.getElementById("post"), lines = post.querySelectorAll("li");
+  if(reduce){ post.classList.add("done"); }
+  else{
+    lines.forEach(function(li,i){ setTimeout(function(){ li.classList.add("on"); }, 170*i + 120); });
+    setTimeout(function(){ post.classList.add("done"); }, 170*lines.length + 620);
+  }
+
+  /* 2. La page refroidit au scroll */
+  var railTemp = document.getElementById("railTemp"),
+      dots = document.getElementById("railDots").children,
+      nav = document.getElementById("nav"),
+      heat = 1, target = 1;
+
+  function readScroll(){
+    var max = document.body.scrollHeight - window.innerHeight;
+    target = max > 0 ? 1 - Math.min(1, window.scrollY / max) : 1;
+    nav.classList.toggle("stuck", window.scrollY > 40);
+  }
+  function loop(){
+    heat += (target - heat) * 0.12;
+    root.style.setProperty("--heat", heat.toFixed(3));
+    railTemp.textContent = Math.round(41 + heat * 43) + "°C";
+    for(var i=0;i<dots.length;i++) dots[i].classList.toggle("on", (1-heat)*dots.length > i);
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("scroll", readScroll, {passive:true});
+  window.addEventListener("resize", readScroll);
+  readScroll();
+  if(reduce){ root.style.setProperty("--heat", 1); }
+  else{ loop(); }
+
+  /* 3. Réglages qui flottent dans le hero */
+  var names = ["Copilot","Recall","Historique d'activite","Identifiant publicitaire","Widgets",
+               "Recherche Bing","Xbox Game Bar","DVR de jeu","Spotlight","Suggestions Windows",
+               "Assistant Stockage","Demarrage rapide","Veille prolongee","Telemetrie complete",
+               "Conseils Windows","Actualites"];
+  var cv = document.getElementById("procs"), ctx = cv.getContext("2d"), items = [], W=0, H=0;
+
+  function sizeCanvas(){
+    var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = r.width; H = r.height;
+    cv.width = W*dpr; cv.height = H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function spawn(i){
+    return { x:Math.random()*W, y:Math.random()*H, vy:-(0.12+Math.random()*0.3),
+             vx:(Math.random()-0.5)*0.14, t:names[i % names.length],
+             a:0.05+Math.random()*0.16, killed:false, k:0 };
+  }
+  function build(){
+    sizeCanvas();
+    var n = W < 760 ? 11 : 20;
+    items = []; for(var i=0;i<n;i++) items.push(spawn(i));
+  }
+  function accentRGB(){
+    var h = heat;
+    return [Math.round(255*h + 95*(1-h)), Math.round(90*h + 227*(1-h)), Math.round(31*h + 206*(1-h))];
+  }
+  var last = 0;
+  function draw(ts){
+    if(ts - last > 33){
+      last = ts;
+      ctx.clearRect(0,0,W,H);
+      ctx.font = "12px ui-monospace, 'IBM Plex Mono', monospace";
+      var c = accentRGB();
+      for(var i=0;i<items.length;i++){
+        var p = items[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.y < -20){ items[i] = spawn(i); items[i].y = H + 20; continue; }
+        if(p.killed){
+          p.k += 0.02;
+          if(p.k >= 1){ items[i] = spawn(i); continue; }
+          ctx.fillStyle = "rgba("+c[0]+","+c[1]+","+c[2]+","+(0.5*(1-p.k)).toFixed(3)+")";
+          ctx.fillText(p.t, p.x, p.y);
+          ctx.fillRect(p.x, p.y-4, ctx.measureText(p.t).width * Math.min(1, p.k*2.2), 1);
+        } else {
+          ctx.fillStyle = "rgba(190,200,215,"+p.a.toFixed(3)+")";
+          ctx.fillText(p.t, p.x, p.y);
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  build();
+  window.addEventListener("resize", build);
+  if(!reduce){
+    requestAnimationFrame(draw);
+    setInterval(function(){
+      var alive = items.filter(function(p){ return !p.killed; });
+      if(alive.length) alive[Math.floor(Math.random()*alive.length)].killed = true;
+    }, 1100);
+  }
+
+  /* 4. Bandeau */
+  var tick = document.getElementById("tick");
+  var list = ["Télémétrie au minimum","Copilot et Recall","Identifiant publicitaire","Historique d'activité",
+              "Recherche web du menu Démarrer","Widgets et actualités","Barre de jeu Xbox","DVR de jeu",
+              "Extensions de fichiers visibles","Menu contextuel classique","Écran de verrouillage nettoyé",
+              "Mode Jeu","Démarrage rapide","Suffixe « - Raccourci »"];
+  var html = list.map(function(b){ return "<span>"+b+"</span>"; }).join("");
+  tick.innerHTML = html + html;
+
+  /* 5. Comparateur */
+  var range = document.getElementById("range"), gauge = document.getElementById("gauge");
+  function setPos(){ gauge.style.setProperty("--pos", range.value + "%"); }
+  range.addEventListener("input", setPos); setPos();
+
+  /* 6. Révélation au scroll */
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, {threshold:0.12, rootMargin:"0px 0px -8% 0px"});
+  document.querySelectorAll(".rev").forEach(function(el,i){
+    el.style.transitionDelay = (Math.min(i,4)*60) + "ms";
+    io.observe(el);
+  });
+
+  /* 7. Console */
+  var term = document.getElementById("term");
+  var script = [
+    {c:"p",  t:"C:\\SeanTweak> SeanTweak.bat\n"},
+    {c:"d",  t:"Sean Tweak v2.0 — 28 optimisations\n\n"},
+    {c:"",   t:"  CONFIDENTIALITE & TELEMETRIE\n"},
+    {c:"ok", t:"  [x] Reduire la telemetrie au minimum\n"},
+    {c:"ok", t:"  [x] Desactiver Copilot et Recall\n"},
+    {c:"y",  t:"  [ ] Desactiver les notifications        (a evaluer)\n"},
+    {c:"",   t:"  INTERFACE & EXPLORATEUR\n"},
+    {c:"ok", t:"  [x] Afficher les extensions de fichiers\n"},
+    {c:"ok", t:"  [x] Menu contextuel classique\n"},
+    {c:"",   t:"  JEUX\n"},
+    {c:"ok", t:"  [x] Desactiver la barre de jeu Xbox\n"},
+    {c:"y",  t:"  [ ] Planification GPU acceleree         (a evaluer)\n\n"},
+    {c:"p",  t:"Appliquer la selection ? O\n"},
+    {c:"ok", t:"5 optimisations appliquees.\n"},
+    {c:"d",  t:"Aucune connexion reseau effectuee.\n"},
+    {c:"p",  t:"Redemarre pour finaliser. "}
+  ];
+  function typeTerm(){
+    var li = 0, ci = 0, caret = document.createElement("span");
+    caret.className = "caret";
+    function step(){
+      if(li >= script.length){ term.appendChild(caret); return; }
+      var line = script[li];
+      if(ci === 0){ var s = document.createElement("span"); s.className = line.c; term.appendChild(s); }
+      term.lastElementChild.textContent += line.t[ci];
+      ci++;
+      if(ci >= line.t.length){ li++; ci = 0; setTimeout(step, 110); }
+      else setTimeout(step, line.t[ci-1] === "\n" ? 40 : 8);
+    }
+    step();
+  }
+  var termIO = new IntersectionObserver(function(e){
+    if(e[0].isIntersecting){
+      termIO.disconnect();
+      if(reduce){ script.forEach(function(l){ var s=document.createElement("span"); s.className=l.c; s.textContent=l.t; term.appendChild(s); }); }
+      else typeTerm();
+    }
+  }, {threshold:0.3});
+  termIO.observe(term);
+
+  /* 8. Halo sur les cartes */
+  document.querySelectorAll(".card").forEach(function(card){
+    card.addEventListener("pointermove", function(ev){
+      var r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (ev.clientX - r.left) + "px");
+      card.style.setProperty("--my", (ev.clientY - r.top) + "px");
+    });
+  });
+
+  /* 9. Boutons copier */
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var txt = document.getElementById(btn.dataset.copy).textContent;
+      navigator.clipboard.writeText(txt).then(function(){
+        btn.textContent = "Copié";
+        setTimeout(function(){ btn.textContent = "Copier"; }, 1800);
+      }).catch(function(){
+        btn.textContent = "Copie refusée";
+        setTimeout(function(){ btn.textContent = "Copier"; }, 1800);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
