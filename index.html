@@ -287,9 +287,10 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
 .faq summary::after{content:"+"; font-family:var(--mono); color:var(--accent); font-size:19px}
 .faq details[open] summary::after{content:"−"}
 .faq p{color:var(--ash); margin:0 0 22px; max-width:70ch; font-size:.96rem}
+.faq p:has(+ .path){margin-bottom:0}
 /* chemin de navigation Windows : une puce par etape, pour que ca passe a la
    ligne proprement sur mobile au lieu de deborder */
-.path{display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px; vertical-align:middle; margin:0 2px}
+.path{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:14px 0}
 .path i{
   font-style:normal; font-family:var(--mono); font-size:.8em; line-height:1;
   color:var(--bone); background:var(--panel-2); border:1px solid var(--line);
@@ -551,7 +552,9 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
       </details>
       <details>
         <summary>Comment revenir en arrière ?</summary>
-        <p>Par le point de restauration créé avant le passage : <span class="path"><i>Paramètres</i><s>→</s><i>Système</i><s>→</s><i>Récupération</i><s>→</s><i>Restauration du système</i></span>. C'est la raison pour laquelle il vaut mieux le créer avant, pas après.</p>
+        <p>Par le point de restauration créé avant le passage :</p>
+        <span class="path"><i>Paramètres</i><s>→</s><i>Système</i><s>→</s><i>Récupération</i><s>→</s><i>Restauration du système</i></span>
+        <p>C'est la raison pour laquelle il vaut mieux le créer avant, pas après : une fois les réglages appliqués, il est trop tard pour prendre une photo de l'état précédent.</p>
       </details>
       <details>
         <summary>Ça envoie quelque chose sur Internet ?</summary>
