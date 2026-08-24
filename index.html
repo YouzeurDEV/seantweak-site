@@ -130,12 +130,28 @@ main, header, footer{position:relative; z-index:1}
 .lede code, .steps code, .safety code{font-family:var(--mono); font-size:.85em; background:var(--panel-2); border:1px solid var(--line); padding:2px 7px; border-radius:5px; color:var(--bone)}
 
 /* ============ HERO ============ */
-.hero{position:relative; min-height:100svh; display:flex; flex-direction:column; justify-content:center; padding:120px var(--gut) 40px; max-width:1240px; margin:0 auto; overflow:hidden}
+.hero{position:relative; min-height:100svh; display:flex; flex-direction:column; justify-content:center; padding:120px var(--gut) 70px; max-width:1360px; margin:0 auto; overflow:hidden}
 #procs{position:absolute; inset:0; width:100%; height:100%; z-index:-1}
 .hero__tag{font-family:var(--mono); font-size:12px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); margin:0 0 20px}
-.hero h1{font-family:var(--display); font-weight:800; margin:0; font-size:clamp(3.2rem,13.5vw,10.5rem); line-height:.82; letter-spacing:-.055em; text-transform:uppercase}
+.hero h1{font-family:var(--display); font-weight:800; margin:0; font-size:clamp(3.2rem,13.5vw,12rem); line-height:.82; letter-spacing:-.055em; text-transform:uppercase; will-change:transform}
 .hero h1 span{display:block}
 .hero h1 .cool{color:transparent; -webkit-text-stroke:1.5px var(--accent)}
+
+/* entrée orchestrée */
+.hero__tag, .hero h1 span, .hero__sub, .hero__cta, .hero__meta, .cue{opacity:0; transform:translateY(30px)}
+@keyframes rise{to{opacity:1; transform:none}}
+body.booted .hero__tag{animation:rise .8s cubic-bezier(.2,.8,.2,1) .05s forwards}
+body.booted .hero h1 span:nth-child(1){animation:rise 1s cubic-bezier(.2,.8,.2,1) .18s forwards}
+body.booted .hero h1 span:nth-child(2){animation:rise 1s cubic-bezier(.2,.8,.2,1) .32s forwards}
+body.booted .hero__sub{animation:rise .9s cubic-bezier(.2,.8,.2,1) .52s forwards}
+body.booted .hero__cta{animation:rise .9s cubic-bezier(.2,.8,.2,1) .64s forwards}
+body.booted .hero__meta{animation:rise .9s cubic-bezier(.2,.8,.2,1) .76s forwards}
+body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
+
+.cue{position:absolute; left:var(--gut); bottom:34px; display:flex; align-items:center; gap:12px; font-family:var(--mono); font-size:10.5px; letter-spacing:.28em; text-transform:uppercase; color:var(--ash)}
+.cue__line{width:1px; height:44px; background:linear-gradient(180deg,var(--accent),transparent); position:relative; overflow:hidden}
+.cue__line::after{content:""; position:absolute; left:0; width:1px; height:14px; background:var(--bone); animation:drop 2.2s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes drop{0%{top:-14px}60%,100%{top:44px}}
 .hero__sub{max-width:47ch; color:var(--ash); font-size:clamp(1.05rem,1.7vw,1.28rem); margin:30px 0 0}
 .hero__sub b{color:var(--bone); font-weight:600}
 .hero__cta{display:flex; flex-wrap:wrap; gap:14px; margin-top:38px; align-items:center}
@@ -159,22 +175,33 @@ main, header, footer{position:relative; z-index:1}
 @keyframes slide{to{transform:translateX(-50%)}}
 
 /* ============ AVANT / APRÈS ============ */
-.gauge{position:relative; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--panel); isolation:isolate}
-.gauge__layer{padding:clamp(22px,4vw,44px)}
-.gauge__layer--after{position:absolute; inset:0; background:linear-gradient(160deg,#0B1417,var(--panel) 70%); clip-path:inset(0 0 0 var(--pos,50%))}
-.gauge__layer--before{background:linear-gradient(160deg,#1A0D07,var(--panel) 70%)}
-.state{font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; margin:0 0 22px; display:flex; align-items:center; gap:9px}
-.state--hot{color:var(--ember)} .state--cold{color:var(--frost)}
-.state i{width:7px; height:7px; border-radius:99px; background:currentColor}
-.readout{list-style:none; margin:0; padding:0}
-.readout li{display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:14px 0; border-bottom:1px dashed var(--line); font-family:var(--mono); font-size:12px; color:var(--ash); text-transform:uppercase; letter-spacing:.1em}
-.readout li:last-child{border-bottom:0}
-.readout b{font-family:var(--body); font-size:clamp(.95rem,1.7vw,1.15rem); font-weight:600; letter-spacing:0; text-transform:none; text-align:right}
-.gauge__layer--before b{color:#FFB08A}
-.gauge__layer--after b{color:var(--frost)}
-.gauge input[type=range]{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; z-index:5; -webkit-appearance:none; appearance:none; background:transparent}
-.gauge__handle{position:absolute; top:0; bottom:0; left:var(--pos,50%); width:2px; z-index:4; background:linear-gradient(180deg,transparent,var(--frost),transparent); pointer-events:none}
-.gauge__handle::after{content:"⟷"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:44px; height:44px; border-radius:99px; background:var(--void); border:1px solid var(--frost); color:var(--frost); display:grid; place-items:center; font-size:15px}
+.board{border:1px solid var(--line); border-radius:18px; overflow:hidden; background:linear-gradient(160deg,#1A0D07,var(--panel) 72%); transition:background .9s ease, border-color .9s ease}
+.board.applied{background:linear-gradient(160deg,#0B1417,var(--panel) 72%); border-color:color-mix(in oklab, var(--frost) 30%, var(--line))}
+.board__head{display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:20px clamp(20px,3vw,34px); border-bottom:1px solid var(--line)}
+.board__state{font-family:var(--mono); font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--ember); display:flex; align-items:center; gap:9px; transition:color .5s}
+.board__state i{width:7px; height:7px; border-radius:99px; background:currentColor}
+.board.applied .board__state{color:var(--frost)}
+.switch{display:inline-flex; align-items:center; gap:13px; cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:99px; padding:8px 20px 8px 9px; font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--bone); transition:border-color .3s}
+.switch:hover{border-color:color-mix(in oklab, var(--accent) 50%, var(--line))}
+.switch__track{width:46px; height:25px; border-radius:99px; background:var(--panel-2); border:1px solid var(--line); position:relative; flex:none}
+.switch__knob{position:absolute; top:3px; left:3px; width:17px; height:17px; border-radius:99px; background:var(--ember); transition:transform .4s cubic-bezier(.34,1.5,.5,1), background .4s}
+.board.applied .switch__knob{transform:translateX(21px); background:var(--frost)}
+.board__rows{list-style:none; margin:0; padding:6px clamp(20px,3vw,34px) 14px}
+.board__rows li{display:grid; grid-template-columns:1fr auto; gap:18px; align-items:center; padding:15px 0; border-bottom:1px dashed var(--line)}
+.board__rows li:last-child{border-bottom:0}
+.board__key{font-family:var(--mono); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ash)}
+.board__val{display:grid; justify-items:end; text-align:right}
+.board__val b{grid-area:1/1; font-weight:600; font-size:clamp(.95rem,1.6vw,1.1rem); transition:opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1)}
+.board__val .b4{color:#FFB08A}
+.board__val .af{color:var(--frost); opacity:0; transform:translateY(12px)}
+.board.applied .board__val .b4{opacity:0; transform:translateY(-12px)}
+.board.applied .board__val .af{opacity:1; transform:none}
+.board__rows li:nth-child(1) b{transition-delay:0ms}
+.board__rows li:nth-child(2) b{transition-delay:70ms}
+.board__rows li:nth-child(3) b{transition-delay:140ms}
+.board__rows li:nth-child(4) b{transition-delay:210ms}
+.board__rows li:nth-child(5) b{transition-delay:280ms}
+.board__rows li:nth-child(6) b{transition-delay:350ms}
 .note{font-family:var(--mono); font-size:11.5px; color:var(--ash); margin:16px 0 0; opacity:.75}
 
 /* ============ CATÉGORIES ============ */
@@ -255,10 +282,10 @@ main, header, footer{position:relative; z-index:1}
   .nav{left:0}
   .bento{grid-template-columns:1fr}
   .nav__links a:not(.btn-mini){display:none}
-  .gauge__layer--after{position:relative; clip-path:none; border-top:1px solid var(--line)}
-  .gauge input[type=range], .gauge__handle{display:none}
-  .readout li{flex-direction:column; align-items:flex-start; gap:4px}
-  .readout b{text-align:left}
+  .board__rows li{grid-template-columns:1fr; gap:6px}
+  .board__val{justify-items:start; text-align:left}
+  .switch{width:100%; justify-content:flex-start}
+  .cue{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
@@ -320,6 +347,7 @@ main, header, footer{position:relative; z-index:1}
       <span><b>63 Ko</b> de PowerShell lisible, sans obfuscation</span>
       <span>Chaque réglage porte son <b>niveau de risque</b></span>
     </div>
+    <div class="cue" aria-hidden="true"><span class="cue__line"></span>Défiler</div>
   </section>
 
   <!-- ============ BANDEAU ============ -->
@@ -331,31 +359,22 @@ main, header, footer{position:relative; z-index:1}
     <h2 class="h2 rev">Tire la poignée.<br>Regarde Windows se calmer.</h2>
     <p class="lede rev">Aucun chiffre de benchmark ici : ce que le script change, ce sont des réglages, et ça se constate à l'œil. Voilà la même installation avant et après une sélection complète.</p>
 
-    <div class="gauge rev" id="gauge" style="--pos:50%">
-      <div class="gauge__layer gauge__layer--before">
-        <p class="state state--hot"><i></i>Windows d'origine</p>
-        <ul class="readout">
-          <li><span>Menu Démarrer</span><b>Recherche web Bing intégrée</b></li>
-          <li><span>Barre des tâches</span><b>Widgets, actualités, Copilot</b></li>
-          <li><span>Explorateur</span><b>Accès rapide, extensions masquées</b></li>
-          <li><span>Menu clic droit</span><b>Menu réduit Windows 11</b></li>
-          <li><span>Télémétrie</span><b>Complète, historique d'activité actif</b></li>
-          <li><span>Alimentation</span><b>Équilibré, démarrage rapide</b></li>
-        </ul>
+    <div class="board rev" id="board">
+      <div class="board__head">
+        <p class="board__state" id="boardState"><i></i>Windows d'origine</p>
+        <button type="button" class="switch" id="switch" role="switch" aria-checked="false">
+          <span class="switch__track"><span class="switch__knob"></span></span>
+          <span id="switchTxt">Appliquer la sélection</span>
+        </button>
       </div>
-      <div class="gauge__layer gauge__layer--after">
-        <p class="state state--cold"><i></i>Après ta sélection</p>
-        <ul class="readout">
-          <li><span>Menu Démarrer</span><b>Recherche locale uniquement</b></li>
-          <li><span>Barre des tâches</span><b>Dégagée</b></li>
-          <li><span>Explorateur</span><b>Ce PC, extensions visibles</b></li>
-          <li><span>Menu clic droit</span><b>Menu classique complet</b></li>
-          <li><span>Télémétrie</span><b>Au minimum, identifiant pub coupé</b></li>
-          <li><span>Alimentation</span><b>Performances élevées</b></li>
-        </ul>
-      </div>
-      <div class="gauge__handle"></div>
-      <input type="range" min="0" max="100" value="50" id="range" aria-label="Comparer avant et après">
+      <ul class="board__rows">
+        <li><span class="board__key">Menu Démarrer</span><span class="board__val"><b class="b4">Recherche web Bing intégrée</b><b class="af">Recherche locale uniquement</b></span></li>
+        <li><span class="board__key">Barre des tâches</span><span class="board__val"><b class="b4">Widgets, actualités, Copilot</b><b class="af">Dégagée</b></span></li>
+        <li><span class="board__key">Explorateur</span><span class="board__val"><b class="b4">Accès rapide, extensions masquées</b><b class="af">Ce PC, extensions visibles</b></span></li>
+        <li><span class="board__key">Menu clic droit</span><span class="board__val"><b class="b4">Menu réduit Windows 11</b><b class="af">Menu classique complet</b></span></li>
+        <li><span class="board__key">Télémétrie</span><span class="board__val"><b class="b4">Complète, historique d'activité actif</b><b class="af">Au minimum, identifiant pub coupé</b></span></li>
+        <li><span class="board__key">Alimentation</span><span class="board__val"><b class="b4">Équilibré, démarrage rapide</b><b class="af">Performances élevées</b></span></li>
+      </ul>
     </div>
     <p class="note">Aperçu d'une sélection complète. Toi, tu décoches ce que tu veux garder — la colonne de droite dépend uniquement de tes choix.</p>
   </section>
@@ -532,10 +551,11 @@ main, header, footer{position:relative; z-index:1}
 
   /* 1. Écran d'amorçage */
   var post = document.getElementById("post"), lines = post.querySelectorAll("li");
-  if(reduce){ post.classList.add("done"); }
+  function boot(){ document.body.classList.add("booted"); }
+  if(reduce){ post.classList.add("done"); boot(); }
   else{
     lines.forEach(function(li,i){ setTimeout(function(){ li.classList.add("on"); }, 170*i + 120); });
-    setTimeout(function(){ post.classList.add("done"); }, 170*lines.length + 620);
+    setTimeout(function(){ post.classList.add("done"); boot(); }, 170*lines.length + 500);
   }
 
   /* 2. La page refroidit au scroll */
@@ -576,13 +596,13 @@ main, header, footer{position:relative; z-index:1}
     ctx.setTransform(dpr,0,0,dpr,0,0);
   }
   function spawn(i){
-    return { x:Math.random()*W, y:Math.random()*H, vy:-(0.12+Math.random()*0.3),
+    return { x:Math.random()*W, y:Math.random()*H, vy:-(0.14+Math.random()*0.34),
              vx:(Math.random()-0.5)*0.14, t:names[i % names.length],
-             a:0.05+Math.random()*0.16, killed:false, k:0 };
+             a:0.14+Math.random()*0.26, killed:false, k:0 };
   }
   function build(){
     sizeCanvas();
-    var n = W < 760 ? 11 : 20;
+    var n = W < 760 ? 12 : 26;
     items = []; for(var i=0;i<n;i++) items.push(spawn(i));
   }
   function accentRGB(){
@@ -594,18 +614,18 @@ main, header, footer{position:relative; z-index:1}
     if(ts - last > 33){
       last = ts;
       ctx.clearRect(0,0,W,H);
-      ctx.font = "12px ui-monospace, 'IBM Plex Mono', monospace";
+      ctx.font = "13px ui-monospace, 'IBM Plex Mono', monospace";
       var c = accentRGB();
       for(var i=0;i<items.length;i++){
         var p = items[i];
         p.x += p.vx; p.y += p.vy;
         if(p.y < -20){ items[i] = spawn(i); items[i].y = H + 20; continue; }
         if(p.killed){
-          p.k += 0.02;
+          p.k += 0.018;
           if(p.k >= 1){ items[i] = spawn(i); continue; }
-          ctx.fillStyle = "rgba("+c[0]+","+c[1]+","+c[2]+","+(0.5*(1-p.k)).toFixed(3)+")";
+          ctx.fillStyle = "rgba("+c[0]+","+c[1]+","+c[2]+","+(0.85*(1-p.k)).toFixed(3)+")";
           ctx.fillText(p.t, p.x, p.y);
-          ctx.fillRect(p.x, p.y-4, ctx.measureText(p.t).width * Math.min(1, p.k*2.2), 1);
+          ctx.fillRect(p.x, p.y-4, ctx.measureText(p.t).width * Math.min(1, p.k*2.2), 1.4);
         } else {
           ctx.fillStyle = "rgba(190,200,215,"+p.a.toFixed(3)+")";
           ctx.fillText(p.t, p.x, p.y);
@@ -633,10 +653,30 @@ main, header, footer{position:relative; z-index:1}
   var html = list.map(function(b){ return "<span>"+b+"</span>"; }).join("");
   tick.innerHTML = html + html;
 
-  /* 5. Comparateur */
-  var range = document.getElementById("range"), gauge = document.getElementById("gauge");
-  function setPos(){ gauge.style.setProperty("--pos", range.value + "%"); }
-  range.addEventListener("input", setPos); setPos();
+  /* 5. Interrupteur avant / après */
+  var board = document.getElementById("board"),
+      sw = document.getElementById("switch"),
+      swTxt = document.getElementById("switchTxt"),
+      boardState = document.getElementById("boardState"),
+      applied = false, demoDone = false;
+
+  function setBoard(on){
+    applied = on;
+    board.classList.toggle("applied", on);
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+    swTxt.textContent = on ? "Revenir en arrière" : "Appliquer la sélection";
+    boardState.innerHTML = '<i></i>' + (on ? "Après ta sélection" : "Windows d'origine");
+  }
+  sw.addEventListener("click", function(){ demoDone = true; setBoard(!applied); });
+
+  /* démonstration automatique au premier passage */
+  var boardIO = new IntersectionObserver(function(e){
+    if(e[0].isIntersecting && !demoDone && !reduce){
+      boardIO.disconnect();
+      setTimeout(function(){ if(!demoDone) setBoard(true); }, 1100);
+    }
+  }, {threshold:0.5});
+  boardIO.observe(board);
 
   /* 6. Révélation au scroll */
   var io = new IntersectionObserver(function(entries){
@@ -689,6 +729,17 @@ main, header, footer{position:relative; z-index:1}
     }
   }, {threshold:0.3});
   termIO.observe(term);
+
+  /* 7bis. Parallaxe douce du titre */
+  if(!reduce && window.matchMedia("(pointer:fine)").matches){
+    var hero = document.querySelector(".hero"), title = hero.querySelector("h1");
+    hero.addEventListener("pointermove", function(ev){
+      var r = hero.getBoundingClientRect();
+      var dx = (ev.clientX - r.width/2) / r.width, dy = (ev.clientY - r.top - r.height/2) / r.height;
+      title.style.transform = "translate3d(" + (dx*14).toFixed(1) + "px," + (dy*10).toFixed(1) + "px,0)";
+    });
+    hero.addEventListener("pointerleave", function(){ title.style.transform = ""; });
+  }
 
   /* 8. Halo sur les cartes */
   document.querySelectorAll(".card").forEach(function(card){
