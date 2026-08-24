@@ -137,12 +137,12 @@ main, header, footer{position:relative; z-index:1}
    annoncee par le bandeau defilant */
 .sec + .sec::before{
   content:""; position:absolute; top:0; left:50%; transform:translateX(-50%);
-  width:min(76%, 880px); height:1px; pointer-events:none;
+  width:min(96%, 1180px); height:1px; pointer-events:none;
   background:linear-gradient(90deg,
     transparent,
-    var(--line) 14%,
+    var(--line) 6%,
     color-mix(in oklab, var(--accent) 40%, var(--line)) 50%,
-    var(--line) 86%,
+    var(--line) 94%,
     transparent);
   transition:background .4s linear;
 }
@@ -349,7 +349,7 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
   .ticker span::after{margin-left:16px}
 
   .sec{padding:64px var(--gut)}
-  .sec + .sec::before{width:88%}
+  .sec + .sec::before{width:100%}
   .lede{margin-bottom:32px}
   .card{padding:22px}
   .card h3{font-size:1.22rem}
