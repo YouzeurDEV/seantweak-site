@@ -115,7 +115,14 @@ main, header, footer{position:relative; z-index:1}
 .pulse{width:7px; height:7px; border-radius:99px; background:var(--accent); box-shadow:0 0 0 0 var(--accent-soft); animation:pulse 2.6s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 var(--accent-soft)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .nav__links{display:flex; align-items:center; gap:clamp(12px,2.4vw,30px); font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase}
-.nav__links a{color:var(--ash); text-decoration:none; transition:color .2s}
+.nav__links a{position:relative; color:var(--ash); text-decoration:none; transition:color .25s}
+.nav__links a:not(.btn-mini)::after{
+  content:""; position:absolute; left:0; right:0; bottom:-7px; height:1px;
+  background:var(--accent); transform:scaleX(0); transform-origin:left;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.nav__links a.on{color:var(--bone)}
+.nav__links a.on::after{transform:scaleX(1)}
 .nav__links a:hover{color:var(--bone)}
 .nav__links .btn-mini{color:var(--void); background:var(--accent); padding:9px 16px; border-radius:99px; font-weight:600; transition:transform .2s, filter .2s}
 .nav__links .btn-mini:hover{color:var(--void); transform:translateY(-1px); filter:brightness(1.1)}
@@ -564,10 +571,34 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
       nav = document.getElementById("nav"),
       heat = 1, target = 1;
 
+  /* liens du menu <-> sections : la section active est celle dont le haut est
+     passe au-dessus du tiers superieur de l'ecran */
+  var spy = [];
+  document.querySelectorAll('.nav__links a[href^="#"]').forEach(function(a){
+    var sec = document.querySelector(a.getAttribute("href"));
+    if(sec) spy.push({ link:a, sec:sec });
+  });
+
+  function readSpy(){
+    if(!spy.length) return;
+    var line = window.scrollY + window.innerHeight * 0.32;
+    var active = null;
+    for(var i=0;i<spy.length;i++){
+      if(spy[i].sec.offsetTop <= line) active = spy[i];
+    }
+    // dernier ecran atteint : on force le dernier lien, sinon il ne s'allume
+    // jamais quand la section est plus courte que la fenetre
+    if(window.innerHeight + window.scrollY >= document.body.scrollHeight - 40){
+      active = spy[spy.length - 1];
+    }
+    for(var j=0;j<spy.length;j++){ spy[j].link.classList.toggle("on", spy[j] === active); }
+  }
+
   function readScroll(){
     var max = document.body.scrollHeight - window.innerHeight;
     target = max > 0 ? 1 - Math.min(1, window.scrollY / max) : 1;
     nav.classList.toggle("stuck", window.scrollY > 40);
+    readSpy();
   }
   function loop(){
     heat += (target - heat) * 0.12;
