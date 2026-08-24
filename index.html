@@ -163,11 +163,28 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
 .hero__sub b{color:var(--bone); font-weight:600}
 .hero__cta{display:flex; flex-wrap:wrap; gap:14px; margin-top:38px; align-items:center}
 .btn{
+  position:relative; overflow:hidden;
   font-family:var(--mono); font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:600;
   text-decoration:none; padding:16px 26px; border-radius:99px; display:inline-flex; align-items:center; gap:10px;
   border:1px solid var(--line); color:var(--bone); background:var(--panel);
   transition:transform .18s ease, border-color .2s;
 }
+.btn__lbl{position:relative; z-index:2}
+.btn__sweep{
+  position:absolute; inset:0; z-index:1; background:rgba(7,8,11,.26);
+  transform:scaleX(0); transform-origin:left;
+}
+.btn.dl{pointer-events:none}
+.btn.dl .btn__sweep{transform:scaleX(1); transition:transform 1.15s cubic-bezier(.35,0,.2,1)}
+.btn.done .btn__sweep{transform:scaleX(0); transform-origin:right; transition:transform .5s ease}
+.ripple{
+  position:absolute; z-index:1; border-radius:99px; pointer-events:none;
+  background:rgba(255,255,255,.5); transform:translate(-50%,-50%) scale(0);
+  animation:rip .65s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(1); opacity:0}}
+@keyframes nudge{0%,100%{transform:none}35%{transform:translateY(3px)}}
+.btn.done{animation:nudge .45s ease}
 .btn:hover{transform:translateY(-2px); border-color:var(--accent)}
 .btn--solid{background:var(--accent); color:var(--void); border-color:transparent}
 .btn--solid:hover{filter:brightness(1.12)}
@@ -332,7 +349,7 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
     <a href="#optimisations">Optimisations</a>
     <a href="#installer">Installer</a>
     <a href="#confiance">Confiance</a>
-    <a class="btn-mini" href="https://github.com/youzeurdev/SeanTweak/releases/latest/download/SeanTweak.zip">Télécharger</a>
+    <a class="btn-mini" href="https://github.com/YouzeurDEV/SeanTweak/issues">Contact</a>
   </nav>
 </header>
 
@@ -346,7 +363,7 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
     <h1><span>Sean</span><span class="cool">Tweak</span></h1>
     <p class="hero__sub">Windows arrive avec des réglages que personne n'a choisis. Sean Tweak te les met tous devant les yeux, <b>tu coches ce que tu veux</b>, et rien d'autre n'est touché.</p>
     <div class="hero__cta">
-      <a class="btn btn--solid" href="https://github.com/youzeurdev/SeanTweak/releases/latest/download/SeanTweak.zip">Télécharger le .zip</a>
+      <a class="btn btn--solid" id="dl" href="https://github.com/YouzeurDEV/SeanTweak/releases/latest/download/SeanTweak.zip"><span class="btn__sweep"></span><span class="btn__lbl">Télécharger le .zip</span></a>
       <a class="btn" href="#optimisations">Voir les 28 optimisations</a>
     </div>
     <div class="hero__meta">
@@ -780,6 +797,42 @@ body.booted .cue{animation:rise .9s cubic-bezier(.2,.8,.2,1) .9s forwards}
       card.style.setProperty("--my", (ev.clientY - r.top) + "px");
     });
   });
+
+  /* 8bis. Animation du bouton de téléchargement */
+  var dl = document.getElementById("dl");
+  if(dl){
+    var dlLbl = dl.querySelector(".btn__lbl"), dlBusy = false;
+    dl.addEventListener("click", function(ev){
+      if(dlBusy) return;   // le lien part quand même, on n'empêche rien
+      dlBusy = true;
+
+      if(!reduce){
+        var r = dl.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+        var rip = document.createElement("span");
+        rip.className = "ripple";
+        rip.style.width = rip.style.height = d + "px";
+        rip.style.left = (ev.clientX - r.left) + "px";
+        rip.style.top  = (ev.clientY - r.top) + "px";
+        dl.appendChild(rip);
+        setTimeout(function(){ rip.remove(); }, 700);
+      }
+
+      dl.classList.add("dl");
+      dlLbl.textContent = "Téléchargement…";
+
+      setTimeout(function(){
+        dl.classList.remove("dl");
+        dl.classList.add("done");
+        dlLbl.textContent = "Merci — v2.0 ↓";
+      }, reduce ? 100 : 1200);
+
+      setTimeout(function(){
+        dl.classList.remove("done");
+        dlLbl.textContent = "Télécharger le .zip";
+        dlBusy = false;
+      }, reduce ? 1200 : 4200);
+    });
+  }
 
   /* 9. Boutons copier */
   document.querySelectorAll("[data-copy]").forEach(function(btn){
